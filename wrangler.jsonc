@@ -1,0 +1,44 @@
+// Settings of the live Worker behind https://shreyasr.dev.
+// This file is the source of truth: a deploy overwrites settings changed in the
+// Cloudflare dashboard, except secrets, which it leaves alone.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "port",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-17",
+  "routes": [{ "pattern": "shreyasr.dev", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+
+  // Everything in public/ is served to visitors. public/_headers is read as
+  // configuration and not served.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // Contact form
+  "vars": {
+    "CONTACT_FROM": "contact@shreyasr.dev",
+    "TURNSTILE_HOSTNAMES": "shreyasr.dev"
+  },
+  "ratelimits": [
+    { "name": "CONTACT_LIMIT", "namespace_id": "4201", "simple": { "limit": 5, "period": 60 } }
+  ],
+  "send_email": [
+    { "name": "EMAIL", "allowed_sender_addresses": ["contact@shreyasr.dev"] }
+  ],
+  // Values are stored in Cloudflare only. A deploy stops if one is missing.
+  "secrets": { "required": ["CONTACT_TO", "TURNSTILE_SECRET"] },
+
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": { "enabled": true, "head_sampling_rate": 1, "persist": true, "invocation_logs": true },
+    "traces": { "enabled": false },
+    "issues": { "enabled": true }
+  }
+}

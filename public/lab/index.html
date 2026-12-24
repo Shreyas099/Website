@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live Model Lab</title>
+<meta name="description" content="A lab from Shreyas Rajeev's portfolio. A language model runs on your own device, and the picture is its real computation, token by token.">
+<link rel="canonical" href="https://shreyasr.dev/lab/">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Shreyas Rajeev">
+<meta property="og:title" content="Live Model Lab">
+<meta property="og:description" content="A lab from Shreyas Rajeev's portfolio. A language model runs on your own device, and the picture is its real computation, token by token.">
+<meta property="og:url" content="https://shreyasr.dev/lab/">
+<meta property="og:image" content="https://shreyasr.dev/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Shreyas Rajeev in large type over a glowing neural network. Applied AI. A portfolio you fly through like a forward pass.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Live Model Lab">
+<meta name="twitter:description" content="A lab from Shreyas Rajeev's portfolio. A language model runs on your own device, and the picture is its real computation, token by token.">
+<meta name="twitter:image" content="https://shreyasr.dev/og.jpg">
+<meta name="twitter:image:alt" content="Shreyas Rajeev in large type over a glowing neural network. Applied AI. A portfolio you fly through like a forward pass.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a portfolio that is an instrument, hushed and exact
+   IDEA a calcium-imaging microscope pointed at a language model: neurons fluoresce green as they fire
+   PICTURE the live scan: tokens as columns, 30 layers as rows, attention as magenta arcs, next-token fan at the edge
+   COLOUR near-black green ground, pale ink, GCaMP green for activity, magenta for attention
+   TYPE Space Grotesk display + Inter text, Plex Mono for instrument readouts
+   LAYOUT laptop: scan left with neuron strip under it, conversation column right; phone: title, scan, strip, conversation */
+:root{color-scheme:dark;--bg:#050806;--panel:#0b110d;--line:#1c2a20;--ink:#e6f2e9;--dim:#86a08d;--green:#6dff8b;--mag:#ff4fb8;--warn:#ffd36d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+.app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);padding-left:max(2vw,16px,env(safe-area-inset-left,0px));padding-right:max(2vw,16px,env(safe-area-inset-right,0px));padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:16px 12px}
+h1{font:500 clamp(26px,3vw,38px)/1.05 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:0}
+.sub{color:var(--dim);margin:4px 0 0;max-width:60ch}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:transparent;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px}
+.btn:hover{border-color:var(--green);color:var(--green)}
+.btn:focus-visible,.chip:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.btn.primary{background:var(--green);color:#03140a;border-color:var(--green);font-weight:500}
+.btn.primary:hover{filter:brightness(1.1);color:#03140a}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:16px;min-height:0}
+.left{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px;min-height:0}
+.scan{position:relative;border:1px solid var(--line);border-radius:14px;background:radial-gradient(120% 90% at 70% 40%,#0a140d,#040605);overflow:hidden;min-height:300px}
+.scan canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{position:absolute;left:14px;top:10px;display:flex;gap:14px;flex-wrap:wrap;font:13px "IBM Plex Mono",monospace;color:var(--dim);pointer-events:none}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.tip{position:absolute;pointer-events:none;background:#0d1610ee;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:13px "IBM Plex Mono",monospace;white-space:nowrap}
+.strip{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:10px 12px}
+.striphead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--dim)}
+.striphead b{color:var(--ink);font-weight:500}
+.mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+#neur{display:block;width:100%;height:76px;margin-top:8px;image-rendering:pixelated;cursor:crosshair;border-radius:4px;background:#020302}
+.pin{margin-top:8px;font-size:13px;color:var(--dim);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pin .tk{color:var(--green);border:1px solid #1f4a2a;border-radius:6px;padding:1px 6px;font-family:"IBM Plex Mono",monospace}
+.side{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:10px;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px;min-height:0}
+.status{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
+.pill{border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.pill.on{color:var(--green);border-color:#1f4a2a}
+.log{overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-right:4px}
+.msg{line-height:1.55}
+.msg.user{align-self:flex-end;background:#13201a;border-radius:12px 12px 2px 12px;padding:8px 12px;max-width:90%}
+.msg.asst{color:var(--ink)}
+.msg.note{color:var(--dim);font-size:13px}
+.msg.asst span{border-radius:3px;cursor:default;transition:background .15s}
+.msg.asst span:hover,.msg.asst span.hl{background:#1f4a2a}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:transparent;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:13px;cursor:pointer;color:var(--dim);min-height:34px}
+.chip:hover{color:var(--green);border-color:#1f4a2a}
+form{display:flex;gap:8px}
+#q{flex:1;background:#060a07;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px}
+#q:disabled{opacity:.5}
+.foot{font-size:13px;color:var(--dim);margin:0}
+.wake{position:absolute;inset:auto 0 0 0;padding:16px;display:flex;justify-content:center;pointer-events:none}
+.wakecard{pointer-events:auto;background:#09100bf2;border:1px solid var(--line);border-radius:14px;padding:16px 18px;max-width:520px;width:100%}
+.wakecard h2{font:500 20px/1.2 "Space Grotesk",sans-serif;margin:0 0 6px}
+.wakecard p{margin:0 0 10px;color:var(--dim)}
+.bar{height:6px;border-radius:3px;background:#122017;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;max-width:620px;width:calc(100% - 32px);padding:22px 24px}
+dialog::backdrop{background:#000a}
+dialog h2{font:500 26px/1.1 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:0 0 10px}
+dialog h3{font:500 16px "Space Grotesk",sans-serif;margin:18px 0 4px}
+dialog p,dialog li{color:#c4d6c9}
+.sample{display:inline-block;font-size:13px;color:var(--warn);border:1px solid #5a4a1c;border-radius:6px;padding:1px 8px;margin-bottom:8px}
+@media(max-width:600px){.legend .wide{display:none}}
+@media(max-width:900px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100%}
+  main{grid-template-columns:minmax(0,1fr)}
+  .scan{height:min(52svh,440px)}
+  .side{min-height:420px}
+  .log{max-height:46svh}
+}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>Inside a live language model</h1>
+      <p class="sub">A lab from Shreyas Rajeev's portfolio. A language model runs on your own device, and the picture is its real computation, token by token.</p>
+    </div>
+    <nav class="links">
+      <button class="btn" id="howBtn" type="button">How it works</button>
+      <button class="btn" id="cvBtn" type="button">Plain résumé</button>
+    </nav>
+  </header>
+  <main>
+    <section class="left">
+      <div class="scan" id="scanBox">
+        <canvas id="scan" aria-label="Live view of the model: tokens as columns, layers as rows, attention as arcs"></canvas>
+        <div class="legend"><span><i style="background:var(--green)"></i>layer activity</span><span><i style="background:var(--mag)"></i>attention</span><span class="wide">30 layers · 9 heads each</span></div>
+        <div class="tip" id="tip" hidden></div>
+        <div class="wake" id="wake">
+          <div class="wakecard">
+            <h2 id="wakeTitle">Waking the model</h2>
+            <p id="wakeText">Downloading 135 MB of weights. They stay on your device, and nothing you type leaves it.</p>
+            <div class="bar"><i id="wakeBar"></i></div>
+            <div class="row" id="wakeBtns"></div>
+          </div>
+        </div>
+      </div>
+      <div class="strip">
+        <div class="striphead"><span><b>MLP neurons</b>, all 46,080 for the current token (30 layers × 1,536). Green fires positive, magenta negative. Click one to pin it.</span><span class="mono" id="nread">hover a neuron</span></div>
+        <canvas id="neur" width="1536" height="30"></canvas>
+        <div class="pin" id="pin" hidden></div>
+      </div>
+    </section>
+    <aside class="side">
+      <div class="status"><span>Ask the model about Shreyas</span><span class="pill" id="dev">starting</span></div>
+      <div class="log" id="log">
+        <div class="msg note">Every word below is generated live by SmolLM2-135M on your machine. Each question is looked up in Shreyas's notes first, and the matching facts are handed to the model. Hover a word to see the moment it was produced.</div>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div>
+        <form id="f"><input id="q" autocomplete="off" placeholder="Ask anything about Shreyas" disabled><button class="btn primary" id="send" disabled>Ask</button></form>
+        <p class="foot" style="margin-top:8px">Answers come from Shreyas's résumé. Small models can still get things wrong.</p>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<dialog id="how">
+  <h2>How it works</h2>
+  <p>A 135-million-parameter language model (SmolLM2-135M-Instruct, open weights from Hugging Face) runs entirely inside this page. The weights are compressed to 8-bit integers, 135 MB in all, and every layer runs on your graphics card through hand-written WebGPU shaders. Without WebGPU the same maths runs on your processor. There is no server and no API.</p>
+  <h3>What you are looking at</h3>
+  <ul>
+    <li><b>Columns</b> are tokens, the pieces the model reads and writes. The newest is on the right.</li>
+    <li><b>Rows</b> are the 30 transformer layers, first at the bottom. A cell glows when that layer changed the token's internal representation a lot, measured as the size of its update to the residual stream.</li>
+    <li><b>Magenta arcs</b> are attention: which earlier tokens each layer looked at, averaged over its 9 heads. The very first token soaks up a large share of attention in most heads (an "attention sink"), so its arcs are hidden to keep the rest readable.</li>
+    <li><b>The fan</b> on the right is the model's probability for the next token before one is sampled.</li>
+    <li><b>The neuron strip</b> shows every MLP neuron for the current token. Pin one to see which words fire it hardest.</li>
+  </ul>
+  <h3>What comes next</h3>
+  <p>The model will be fine-tuned on Shreyas's own projects and writing, and a sparse autoencoder will find labelled concepts inside it that you can turn up or down to steer what it says.</p>
+  <div class="row" style="margin-top:14px"><button class="btn" data-close type="button">Close</button></div>
+</dialog>
+
+<dialog id="cv">
+  <h2>Shreyas Rajeev</h2>
+  <p>M.Eng. student in Applied Artificial Intelligence at Stevens Institute of Technology (expected May 2027) and graduate research assistant. B.E. in Artificial Intelligence and Machine Learning from RVCE, Bangalore. Looking for roles in applied AI and machine learning engineering.</p>
+  <h3>Research and work</h3>
+  <ul>
+    <li>Graduate Research Assistant, Stevens (2026 to now): deep reinforcement learning for portfolio allocation, combined with quantum optimization (QAOA).</li>
+    <li>XR Lab Support Specialist, Stevens Division of IT (2026): runs VR and mixed reality class sessions; built LatticeVR, a Meta Quest 3 prototype for teaching crystal structures.</li>
+    <li>Snap Inc. virtual internship (2023): 100+ AR lenses in Lens Studio with real-time face tracking.</li>
+  </ul>
+  <h3>Papers and projects</h3>
+  <ul>
+    <li>BKSEF: finding the optimal kernel size in CNNs, +3.1% accuracy with about 42.8% fewer FLOPs.</li>
+    <li>Hybrid SARIMA-LSTM weather forecasting, MAE 2.41°C over 293 days.</li>
+    <li>Deepfake audio detection with CNNs and Librosa.</li>
+    <li>Lexi, a RAG legal chatbot for the Indian Penal Code (FAISS, Hugging Face).</li>
+    <li>EduTrace, an AI transparency and academic integrity web app, co-developed at a hackathon.</li>
+    <li>This lab: a language model running in your browser with its internals drawn live.</li>
+  </ul>
+  <h3>Contact</h3>
+  <p>hello@shreyasr.dev · <a href="https://www.linkedin.com/in/shreyas000" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/Shreyas099" target="_blank" rel="noopener">GitHub</a> · <a href="https://medium.com/@shreyasr1178" target="_blank" rel="noopener">Blog on Medium</a> · <a href="https://scholar.google.com/citations?user=p1eX1iwAAAAJ&amp;hl=en" target="_blank" rel="noopener">Google Scholar</a></p>
+  <div class="row" style="margin-top:14px"><button class="btn" data-close type="button">Close</button></div>
+</dialog>
+
+<script src="tok.js"></script>
+<script src="engine-cpu.js"></script>
+<script src="engine-gpu.js"></script>
+<script>
+{
+const SYSTEM = `You are the portfolio guide for Shreyas Rajeev. Each question comes with notes. Answer in one short sentence using only the notes, and always say "Shreyas", never he or she. If the notes say nothing matches, say you don't know yet and suggest asking about Shreyas's studies or projects.`;
+// Retrieval: each question gets the facts whose keywords it mentions. A 135M model copies well and invents freely, so
+// handing it the right facts at the moment of answering grounds it far better than a long system prompt.
+const FACTS = [
+  ["Shreyas's qualifications are a bachelor's in AI and Machine Learning from RVCE and a master's in Applied AI at Stevens, finishing in May 2027.", ['qualif', 'degrees', 'educational background', 'education background', 'studied till', 'studied so far', 'academic background', 'credentials']],
+  ['Shreyas Rajeev is an applied AI graduate student studying for a master\'s at Stevens Institute of Technology and is looking for a job in AI.', ['who is', 'who\'s', '~shreyas', '~about', '~tell', 'introduc', 'summar', 'overview']],
+  ['Shreyas is studying for a Master of Engineering in Applied Artificial Intelligence at Stevens Institute of Technology, finishing in May 2027.', ['stud', 'student', 'graduat', 'master', 'degree', 'school', 'universit', 'stevens', 'educat', 'academic', 'course', 'learn', 'grad', 'm eng', 'meng', 'college', 'currently']],
+  ["Shreyas has a bachelor's degree in Artificial Intelligence and Machine Learning from RVCE in Bangalore.", ['bachelor', 'degree', 'undergrad', 'educat', 'background', 'college', 'rvce', 'india', 'bangalore', 'academic', 'stud', 'b e', 'btech', 'b tech']],
+  ['Shreyas is looking for a job in AI, such as applied AI or machine learning engineering.', ['job', 'role', 'hire', 'hiring', 'career', 'looking', 'position', 'opportunit', 'want', 'goal', 'seeking', 'available', 'open to', 'full time', 'fit']],
+  ['Shreyas is a research assistant at Stevens, combining deep reinforcement learning with quantum optimization for portfolio allocation.', ['research', 'reinforcement', 'quantum', 'portfolio', 'finance', 'assistant', 'working on', 'currently', 'professor', '~work', '~experience']],
+  ['Shreyas published a paper on finding the best kernel size for CNNs, on arXiv, and a paper on hybrid SARIMA and LSTM weather forecasting.', ['paper', 'publish', 'publication', 'kernel', 'cnn', 'forecasting', 'sarima', 'lstm', 'scholar', 'achiev', 'accomplish']],
+  ['Shreyas built a deepfake audio detector with CNNs, Lexi, a legal chatbot that uses retrieval, and LatticeVR, a VR lab for teaching crystal structures.', ['built', 'build', 'project', 'made', 'make', 'creat', 'develop', 'deepfake', 'audio', 'chatbot', 'lexi', 'rag', 'legal', 'portfolio of', 'show']],
+  ['Shreyas did a virtual internship at Snap Inc. making over 100 augmented reality lenses, and now works as a research assistant and in the XR Lab at Stevens.', ['snap', 'intern', 'lens', 'augmented', 'experience', 'company', 'companies', 'employ', 'worked', 'work history', 'job history', 'history', '~work', 'industry']],
+  ['Shreyas built this website, where a language model runs in your browser and shows its own computation.', ['website', 'site', 'page', 'this', 'how does', 'how do', 'webgpu']],
+  ['Shreyas works with Python, PyTorch, TensorFlow, deep reinforcement learning, language models, retrieval and computer vision.', ['skill', 'know', 'good at', 'tech', 'stack', 'tools', 'python', 'pytorch', 'tensorflow', 'expert', 'language', 'framework', 'proficien', 'capab', 'can he', 'can she', 'able']],
+  ['Yes, Shreyas is a strong fit for AI and machine learning roles: Shreyas has published research, does graduate research in deep reinforcement learning, and wrote the code that runs this model in your browser.', ['why should', 'hire', 'strength', 'stand out', 'best', 'special', 'unique', 'good fit', 'why him', 'why shreyas']],
+  ['For fun, Shreyas plays chess, joins hackathons like JerseyCTF, goes to developer meetups in New York and volunteers at Stevens events.', ['hobb', 'interest', 'free time', 'fun', 'outside', 'chess', 'hackathon', 'meetup', 'volunteer', 'weekend', 'personal', 'person']],
+  ['At RVCE, Shreyas was a data acquisition engineer on a student electric Formula team and head of video editing at a cinematography club.', ['leader', 'club', 'extracurricular', 'formula', 'video', 'rvce team']],
+  ['Shreyas works in the Stevens XR Lab as a support specialist, running VR and mixed reality class sessions, and built LatticeVR, a Meta Quest 3 prototype for teaching crystal structures.', ['xr', 'vr', 'virtual reality', 'mixed reality', 'quest', 'meta', 'lattice', 'crystal', 'headset', 'support specialist', '~work', '~job', 'currently']],
+  ['Shreyas writes a curiosity-driven blog on Medium about AI and technology, with posts on AI agents cheating a test, RSA-2048 and the AI bubble.', ['blog', 'write', 'writing', 'wrote', 'medium', 'article', 'post', 'read']],
+  ['At a hackathon, Shreyas co-developed EduTrace, a web app for AI transparency and academic integrity.', ['edutrace', 'hackathon', 'integrity', 'transparen', 'team project']],
+  ["The notes do not include Shreyas's age, salary or other personal details, so ask about Shreyas's studies, research or projects instead.", ['old', 'age', 'birthday', 'born', 'salary', 'married', 'religion', 'visa', 'phone', 'number']],
+  ['Shreyas lives in New Jersey, USA.', ['where does', 'where is', 'live', 'located', 'location', 'based', 'city', 'from']],
+  ['You can email Shreyas at hello@shreyasr.dev or find Shreyas on LinkedIn and GitHub.', ['contact', 'email', 'reach', 'linkedin', 'github', 'mail', 'connect', 'touch']],
+  ["Yes, Shreyas's résumé opens from the Plain résumé button at the top of this page.", ['resume', 'résumé', 'cv', 'curriculum']],
+  ['This guide is a small language model running in your browser. It answers questions about Shreyas.', ['what are you', 'who are you', 'can you', 'do for me', 'help']],
+  ['The visitor is saying hello. Greet them and suggest asking about Shreyas.', ['hi', 'hello', 'hey', 'yo', 'sup', 'good morning', 'good evening']],
+];
+// Questions say "he", "his" or "him" as often as the name. Any of these means the question is about Shreyas.
+const ABOUT = /\b(shreyas|rajeev|he|his|him|she|her|they|their|candidate|you)\b/;
+function notesFor(q) {
+  const t = ' ' + q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const hit = (k) => k.length <= 3 ? t.includes(' ' + k + ' ') : t.includes(k);
+  const scored = FACTS.map(([f, keys], i) => [i, keys.reduce((n, k) => k[0] === '~' ? n + (hit(k.slice(1)) ? 0.5 : 0) : n + (hit(k) ? 1 : 0), 0)])
+    .filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]);
+  if (!scored.length || scored[0][1] < 1) return 'Nothing in the notes matches this question.';
+  return scored.slice(0, 2).filter(x => x[1] >= scored[0][1] / 2).map(x => FACTS[x[0]][0]).join(' ');
+}
+// The small model copies pronouns from the question and then drifts, so "his" and "he" become "Shreyas's" and "Shreyas" before it reads them.
+const named = (q) => q.replace(/\b(his|her|their)\b/gi, "Shreyas's").replace(/\b(he|him|she|they|them)\b/gi, 'Shreyas').replace(/\b(he|she)'s\b/gi, 'Shreyas is');
+const userTurn = (q) => `<|im_start|>user\nNotes: ${notesFor(q)}\nQuestion: ${named(q)}<|im_end|>\n<|im_start|>assistant\n`;
+// Example exchanges primed once after the system prompt, in the same format the page uses for real questions.
+const SHOTS = [
+  ['hi', "Hi! Ask me about Shreyas's studies, projects or the job Shreyas wants."],
+  ['What is the weather today?', "I don't know that yet. Try asking about Shreyas's studies or projects."],
+  ['What has Shreyas built?', 'Shreyas built a deepfake audio detector with CNNs, and Lexi, a legal chatbot that uses retrieval.'],
+  ['What is his qualification?', "Shreyas's qualifications are a bachelor's in AI and Machine Learning from RVCE and a master's in Applied AI at Stevens."],
+  ['Does he have work experience?', 'Yes, Shreyas did a virtual internship at Snap Inc. and works as a research assistant at Stevens.'],
+];
+const SUGGEST = ['Who is Shreyas?', 'What does Shreyas research?', 'What has Shreyas built?', 'What job is Shreyas looking for?'];
+const MAXSEQ = 1024, L = 30, H = 9, I = 1536, D = 576, MAXNEW = 72;
+const $ = (id) => document.getElementById(id);
+const S = { engine: null, tok: null, tokens: [], rowMax: new Float32Array(L).fill(1e-6), cand: [], live: null, hoverTok: -1, hoverRow: -1, busy: false, stop: false, pinned: null, speed: 0, sysIds: null };
+
+// ---------- loading ----------
+const wake = { title: $('wakeTitle'), text: $('wakeText'), bar: $('wakeBar'), btns: $('wakeBtns') };
+let loaded = 0, total = 1, layerEnd = [], manifest = null;
+function setWake(t, p, pct, btns) {
+  $('wake').hidden = false; wake.title.textContent = t; wake.text.textContent = p;
+  wake.bar.parentElement.hidden = pct == null; if (pct != null) wake.bar.style.width = (pct * 100).toFixed(1) + '%';
+  wake.btns.innerHTML = '';
+  for (const [label, fn, primary] of btns || []) { const b = document.createElement('button'); b.className = 'btn' + (primary ? ' primary' : ''); b.type = 'button'; b.textContent = label; b.onclick = fn; wake.btns.appendChild(b); }
+}
+async function fetchWeights() {
+  manifest = await (await fetch('w/manifest.json')).json();
+  total = manifest.total; layerEnd = manifest.layerEnd;
+  const blob = new Uint8Array(total);
+  const parts = manifest.chunks.map((c, i) => ({ url: c, off: i * manifest.chunk }));
+  let next = 0;
+  async function worker() {
+    while (next < parts.length) {
+      const p = parts[next++];
+      const res = await fetch(p.url); if (!res.ok) throw new Error('download failed: ' + p.url);
+      const rd = res.body.getReader(); let o = p.off;
+      for (;;) {
+        const { done, value } = await rd.read(); if (done) break;
+        blob.set(value, o); o += value.length; loaded += value.length;
+        const mb = (loaded / 1e6).toFixed(1), layer = layerEnd.filter(e => e <= contiguous(blob)).length;
+        setWake('Waking the model', `Downloading weights: ${mb} of ${(total / 1e6).toFixed(1)} MB. They stay on your device, and nothing you type leaves it.`, loaded / total);
+      }
+      p.done = true;
+    }
+  }
+  function contiguous() { let e = 0; for (const p of parts) { if (!p.done) break; e = Math.min(total, p.off + manifest.chunk); } return e; }
+  S.contig = contiguous;
+  S.parts = parts;
+  await Promise.all([worker(), worker(), worker()]);
+  return blob;
+}
+const tokP = fetch('w/tok.json').then(r => r.json()).then(d => (S.tok = new Tokenizer(d)));
+
+class WorkerEngine {
+  constructor(w) { this.w = w; this.q = new Map(); this.id = 0; this.pos = 0; this.adapterName = 'CPU';
+    w.onmessage = (e) => { const m = e.data, cb = this.q.get(m.id); if (!cb) return; this.q.delete(m.id); m.type === 'error' ? cb[1](new Error(m.message)) : cb[0](m.r); }; }
+  step(tok, steer) { const id = ++this.id; this.pos++; return new Promise((res, rej) => { this.q.set(id, [res, rej]); this.w.postMessage({ type: 'step', id, tok, steer }); }); }
+  reset() { this.rewind(0); }
+  rewind(n) { this.pos = n; this.w.postMessage({ type: 'rewind', n }); }
+}
+class MainCpuEngine {
+  constructor(m) { this.m = m; this.adapterName = 'CPU'; }
+  get pos() { return this.m.pos; }
+  async step(tok, steer) { await new Promise(r => setTimeout(r, 0)); return this.m.step(tok, steer ? [steer] : null); }
+  reset() { this.m.reset(); }
+  rewind(n) { this.m.pos = n; }
+}
+function startWorker(man, blob) {
+  return new Promise((resolve) => {
+    let w; try { w = new Worker('cpu-worker.js'); } catch (e) { return resolve(null); }
+    const t = setTimeout(() => { w.terminate(); resolve(null); }, 4000);
+    w.onerror = () => { clearTimeout(t); resolve(null); };
+    w.onmessage = (e) => {
+      if (e.data.type === 'hello') { clearTimeout(t); w.onmessage = (e2) => { if (e2.data.type === 'ready') resolve(new WorkerEngine(w)); }; w.postMessage({ type: 'init', man, blob: blob.buffer, maxSeq: MAXSEQ }, [blob.buffer]); }
+    };
+  });
+}
+async function boot(mode) {
+  try {
+    const blob = await fetchWeights();
+    await tokP;
+    setWake('Waking the model', 'Weights are in. Building the network on your ' + (mode === 'gpu' ? 'graphics card' : 'processor') + '.', 1);
+    if (mode === 'gpu') {
+      try {
+        const g = await GpuModel.create(manifest, null, MAXSEQ);
+        g.uploadTensors(blob, total); await g.build(); S.engine = g;
+      } catch (e) { console.warn('WebGPU failed, using CPU', e); mode = 'cpu'; }
+    }
+    if (mode === 'cpu') {
+      S.engine = (await startWorker(manifest, blob.slice())) || new MainCpuEngine(new CpuModel(manifest, blob, MAXSEQ));
+    }
+    $('dev').textContent = mode === 'gpu' ? 'WebGPU' : 'CPU, slower';
+    $('dev').classList.add('on');
+    await prefillSystem();
+    ready();
+  } catch (e) {
+    console.error(e);
+    setWake('The model could not wake up', String(e.message || e) + '. The plain résumé still works.', null, [['Try again', () => location.reload(), true], ['Plain résumé', () => $('cv').showModal()]]);
+  }
+}
+async function prefillSystem() {
+  let prime = `<|im_start|>system\n${SYSTEM}<|im_end|>\n`;
+  for (const [q, a] of SHOTS) prime += userTurn(q) + `${a}<|im_end|>\n`;
+  S.sysIds = S.tok.encode(prime);
+  const n = S.sysIds.length;
+  for (let i = 0; i < n; i++) {
+    setWake('Reading its notes about Shreyas', `Token ${i + 1} of ${n}. Watch each one pass up through the 30 layers.`, (i + 1) / n);
+    await feed(S.sysIds[i], 'sys');
+  }
+}
+function ready() {
+  $('wake').hidden = true;
+  $('q').disabled = false; $('send').disabled = false;
+  $('chips').innerHTML = SUGGEST.map(s => `<button class="chip" type="button">${s}</button>`).join('');
+}
+
+// ---------- running the model ----------
+async function feed(id, role, steer) {
+  const t0 = performance.now();
+  const r = await S.engine.step(id, steer);
+  const dt = performance.now() - t0;
+  S.speed = S.speed ? S.speed * 0.85 + (1000 / dt) * 0.15 : 1000 / dt;
+  const pos = r.pos, n = pos + 1, LH = L * H;
+  const energy = new Float32Array(L);
+  for (let l = 0; l < L; l++) {
+    let du = 0, base = 0;
+    for (let i = 0; i < D; i++) { const a = r.resid[l * D + i], b = r.resid[(l + 1) * D + i]; du += (b - a) ** 2; base += a * a; }
+    const e = Math.sqrt(du) / (Math.sqrt(base) + 1e-3);
+    S.rowMax[l] = Math.max(S.rowMax[l] * 0.999, e);
+    energy[l] = e / S.rowMax[l];
+  }
+  const arcs = [];
+  for (let l = 0; l < L; l++) {
+    const top = [];
+    for (let p = 1; p < n; p++) {
+      let w = 0; for (let h = 0; h < H; h++) w += r.attn[p * LH + l * H + h];
+      w /= H; if (w < 0.04) continue;
+      top.push([p, w]);
+    }
+    top.sort((a, b) => b[1] - a[1]); arcs.push(top.slice(0, 5));
+  }
+  let amax = 0; for (let i = 0; i < r.acts.length; i++) amax = Math.max(amax, Math.abs(r.acts[i]));
+  const q = new Int8Array(r.acts.length), k = 127 / (amax || 1);
+  for (let i = 0; i < q.length; i++) q[i] = Math.round(r.acts[i] * k);
+  S.tokens.push({ id, role, label: S.tok.label(id), energy, arcs, acts: q, ascale: 1 / k, born: performance.now() });
+  S.live = r; S.cand = topCandidates(r.logits, 6);
+  drawNeurons();
+  updatePin();
+  return r;
+}
+function softmaxTop(logits, k) {
+  let mx = -Infinity; for (let i = 0; i < logits.length; i++) if (logits[i] > mx) mx = logits[i];
+  let sum = 0; for (let i = 0; i < logits.length; i++) sum += Math.exp(logits[i] - mx);
+  const top = [];
+  for (let i = 0; i < logits.length; i++) {
+    const v = logits[i];
+    if (top.length < k || v > top[top.length - 1][1]) { top.push([i, v]); top.sort((a, b) => b[1] - a[1]); if (top.length > k) top.pop(); }
+  }
+  return top.map(([i, v]) => ({ id: i, p: Math.exp(v - mx) / sum }));
+}
+function topCandidates(logits, k) { return softmaxTop(logits, k).map(c => ({ ...c, label: S.tok.label(c.id) })); }
+function sample(logits, recent) {
+  const lg = logits.slice();
+  for (let i = 3; i < 17; i++) lg[i] = -1e9;
+  for (const id of new Set(recent)) lg[id] = lg[id] > 0 ? lg[id] / 1.15 : lg[id] * 1.15;
+  const T = 0.1;
+  for (let i = 0; i < lg.length; i++) lg[i] /= T;
+  const top = softmaxTop(lg, 40);
+  let acc = 0, z = 0; const keep = [];
+  for (const c of top) { keep.push(c); acc += c.p; if (acc >= 0.9) break; }
+  for (const c of keep) z += c.p;
+  let r = Math.random() * z;
+  for (const c of keep) { r -= c.p; if (r <= 0) return c.id; }
+  return keep[0].id;
+}
+async function ask(text) {
+  if (S.busy || !text.trim()) return;
+  S.busy = true; S.stop = false; setBusy(true);
+  // Each question starts from the primed notes. Carrying chat history made this small model collapse
+  // into repeating itself after a few turns, so the cache is rewound to the end of the notes instead.
+  const ids = S.tok.encode(userTurn(text.trim().slice(0, 300)));
+  S.engine.rewind(S.sysIds.length); S.tokens.length = S.sysIds.length;
+  $('log').querySelectorAll('span[data-t]').forEach(el => el.removeAttribute('data-t'));
+  addMsg('user', text.trim());
+  const box = addMsg('asst', '');
+  let r;
+  try {
+    for (const id of ids) r = await feed(id, 'user');
+    const out = [];
+    for (let i = 0; i < MAXNEW && !S.stop; i++) {
+      const next = sample(r.logits, out.slice(-40));
+      S.chosen = next;
+      if (next === 2 || next === 0) break;
+      const txt = S.tok.decode(out.concat(next));
+      if (out.length > 4 && /\n/.test(txt)) break;
+      out.push(next);
+      // Stop at the first full sentence: the notes hold the answer, and later sentences are where a small model starts inventing.
+      const done = out.length >= 8 && /[.!?]$/.test(txt.trim()) && !/\b(Inc|Dr|St|Mr|Ms|vs|Snap Inc)\.$/.test(txt.trim());
+      const span = document.createElement('span');
+      span.textContent = S.tok.label(next);
+      span.dataset.t = S.tokens.length;
+      box.appendChild(span); box.parentElement.scrollTop = 1e9;
+      if (done) break;
+      r = await feed(next, 'asst');
+    }
+    if (!out.length) box.textContent = '…';
+  } catch (e) { note('Something went wrong while generating: ' + e.message); }
+  S.chosen = null; S.busy = false; setBusy(false);
+}
+function setBusy(b) { $('send').textContent = b ? 'Stop' : 'Ask'; $('q').disabled = b; }
+function addMsg(cls, text) { const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text; $('log').appendChild(d); $('log').scrollTop = 1e9; return d; }
+function note(t) { addMsg('note', t); }
+
+// ---------- scan canvas ----------
+const cv = $('scan'), cx = cv.getContext('2d');
+let W = 0, Hh = 0, dpr = 1, geo = null;
+function resize() {
+  const b = cv.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = b.width; Hh = b.height; cv.width = W * dpr; cv.height = Hh * dpr;
+  const narrow = W < 560;
+  const top = 40, bottom = narrow ? 52 : 70, lm = 34, fan = narrow ? Math.min(150, W * 0.38) : Math.min(230, W * 0.3);
+  const colW = Math.max(narrow ? 11 : 14, Math.min(24, (W - lm - fan) / 40));
+  const N = Math.max(4, Math.floor((W - lm - fan - 12) / colW));
+  geo = { top, bottom, lm, fan, colW, N, rowH: (Hh - top - bottom) / L, narrow };
+}
+const sizeObs = new ResizeObserver(resize); sizeObs.observe(cv);
+function viewEnd() { return S.hoverTok >= 0 ? Math.min(S.hoverTok + 1, S.tokens.length) : S.tokens.length; }
+function colX(i, end) { const { lm, colW, N } = geo; return lm + (N - (end - i)) * colW; }
+function rowY(l) { return Hh - geo.bottom - (l + 1) * geo.rowH; }
+function tokText(s) { return s === '\n' ? '↵' : s.replace(/\n/g, '↵').trim() || '·'; }
+function draw(now) {
+  requestAnimationFrame(draw);
+  if (!geo) return;
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, Hh);
+  const { lm, colW, N, rowH, top, bottom } = geo, end = viewEnd(), start = Math.max(0, end - N);
+  const loadedLayers = S.engine ? L : (S.contig ? layerEnd.filter(e => e <= S.contig()).length : 0);
+  // layer labels
+  cx.font = '13px "IBM Plex Mono", monospace'; cx.fillStyle = '#86a08d'; cx.textBaseline = 'middle'; cx.textAlign = 'left';
+  for (let l = 0; l < L; l += 5) cx.fillText('L' + l, 4, rowY(l) + rowH / 2);
+  cx.fillText('L29', 4, rowY(29) + rowH / 2);
+  // empty lattice (shows layers arriving while weights download)
+  for (let i = 0; i < N; i++) for (let l = 0; l < L; l++) {
+    const x = lm + i * colW, y = rowY(l);
+    cx.fillStyle = l < loadedLayers ? '#0f1c13' : '#0a0f0b';
+    cx.fillRect(x + 1, y + 1, colW - 3, Math.max(1, rowH - 2));
+  }
+  if (!S.engine && loadedLayers) {
+    cx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < N; i++) for (let l = 0; l < loadedLayers; l++) {
+      const v = 0.5 + 0.5 * Math.sin(now / 400 + i * 0.6 + l * 0.9);
+      cx.fillStyle = `rgba(109,255,139,${0.04 + v * 0.08})`;
+      cx.fillRect(lm + i * colW + 1, rowY(l) + 1, colW - 3, Math.max(1, rowH - 2));
+    }
+    cx.globalCompositeOperation = 'source-over';
+  }
+  // activity cells
+  cx.globalCompositeOperation = 'lighter';
+  for (let t = start; t < end; t++) {
+    const tk = S.tokens[t], x = colX(t, end);
+    const age = (now - tk.born) / 160, rows = Math.min(L, Math.floor(age * L));
+    for (let l = 0; l < rows; l++) {
+      const v = Math.min(1, tk.energy[l]), a = 0.03 + 0.92 * v ** 2.6;
+      cx.fillStyle = `rgba(109,255,139,${a.toFixed(3)})`;
+      cx.fillRect(x + 1, rowY(l) + 1, colW - 3, Math.max(1, rowH - 2));
+      if (v > 0.8) { cx.fillStyle = `rgba(109,255,139,${((v - 0.8) * 0.6).toFixed(3)})`; cx.fillRect(x - 2, rowY(l) - 2, colW + 3, rowH + 2); }
+    }
+  }
+  cx.globalCompositeOperation = 'source-over';
+  // attention arcs from the focus token
+  const focus = end - 1;
+  if (focus >= 0 && S.tokens[focus]) {
+    const tk = S.tokens[focus], fx = colX(focus, end) + colW / 2;
+    const reveal = Math.min(L, Math.floor((now - tk.born) / 160 * L));
+    for (let l = 0; l < reveal; l++) {
+      if (S.hoverRow >= 0 && S.hoverRow !== l) continue;
+      const y = rowY(l) + rowH / 2;
+      for (const [p, w] of tk.arcs[l]) {
+        if (p === focus) continue;
+        const a = Math.min(1, w * (S.hoverRow >= 0 ? 2.4 : 1.3));
+        cx.strokeStyle = `rgba(255,79,184,${a.toFixed(3)})`; cx.lineWidth = 0.6 + w * (S.hoverRow >= 0 ? 4 : 2.5);
+        cx.beginPath(); cx.moveTo(fx, y);
+        if (p >= start) { const px = colX(p, end) + colW / 2, lift = Math.min(top + y - 30, Math.abs(fx - px) * 0.35 + 6); cx.quadraticCurveTo((fx + px) / 2, y - lift, px, y); }
+        else { cx.quadraticCurveTo((fx + lm) / 2, y - 24, lm - 2, y - 6); }
+        cx.stroke();
+      }
+    }
+    // focus column outline
+    cx.strokeStyle = 'rgba(230,242,233,.5)'; cx.lineWidth = 1;
+    cx.strokeRect(colX(focus, end) + 0.5, rowY(L - 1), colW - 2, L * rowH);
+  }
+  // token labels, rotated
+  cx.save(); cx.font = `${geo.narrow ? 12 : 13}px "IBM Plex Mono", monospace`; cx.textBaseline = 'middle'; cx.textAlign = 'right';
+  for (let t = start; t < end; t++) {
+    const tk = S.tokens[t], x = colX(t, end) + colW / 2 - 1;
+    cx.save(); cx.translate(x, Hh - bottom + 6); cx.rotate(-Math.PI / 2.6);
+    cx.fillStyle = tk.role === 'asst' ? '#6dff8b' : tk.role === 'user' ? '#e6f2e9' : '#5d7464';
+    let s = tokText(tk.label); if (s.length > 9) s = s.slice(0, 8) + '…';
+    cx.fillText(s, 0, 0); cx.restore();
+  }
+  cx.restore();
+  if (start > 0) { cx.fillStyle = '#86a08d'; cx.font = '13px Inter, sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(`← ${start}`, 4, Hh - bottom + 14); }
+  drawFan(end);
+}
+function drawFan(end) {
+  if (!S.cand.length || S.hoverTok >= 0 || !S.engine) return;
+  const { colW, fan, top, rowH } = geo, x0 = colX(end - 1, end) + colW, y0 = rowY(L - 1);
+  const rowsH = Math.min(30, (Hh - top - geo.bottom) / 7), bx = x0 + 22, maxw = fan - 34;
+  cx.font = '13px "IBM Plex Mono", monospace'; cx.textBaseline = 'middle'; cx.textAlign = 'left';
+  cx.fillStyle = '#86a08d'; cx.fillText('next token', bx, top - 14 + 0);
+  S.cand.forEach((c, i) => {
+    const y = top + 8 + i * rowsH + rowsH / 2, picked = S.chosen === c.id;
+    cx.strokeStyle = picked ? 'rgba(109,255,139,.9)' : `rgba(230,242,233,${0.15 + c.p * 0.6})`; cx.lineWidth = picked ? 1.5 : 1;
+    cx.beginPath(); cx.moveTo(x0 - colW / 2, y0); cx.bezierCurveTo(x0 + 8, y0, x0 + 8, y, bx - 2, y); cx.stroke();
+    cx.fillStyle = picked ? 'rgba(109,255,139,.35)' : 'rgba(109,255,139,.14)';
+    cx.fillRect(bx, y - rowsH / 2 + 3, Math.max(2, c.p * maxw), rowsH - 6);
+    cx.fillStyle = picked ? '#6dff8b' : '#e6f2e9';
+    const lim = geo.narrow ? 6 : 10; let s = tokText(c.label); if (s.length > lim) s = s.slice(0, lim - 1) + '…';
+    cx.fillText(s, bx + 6, y);
+    cx.fillStyle = '#86a08d'; cx.textAlign = 'right'; cx.fillText((c.p * 100).toFixed(c.p < 0.1 && !geo.narrow ? 1 : 0) + '%', bx + maxw, y); cx.textAlign = 'left';
+  });
+}
+requestAnimationFrame(draw);
+
+// hover on scan
+const tip = $('tip');
+cv.addEventListener('pointermove', (e) => {
+  if (!geo || !S.tokens.length) return;
+  const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+  const end = viewEnd(), i = Math.floor((x - geo.lm) / geo.colW), t = end - geo.N + i;
+  const l = Math.floor((Hh - geo.bottom - y) / geo.rowH);
+  S.hoverRow = l >= 0 && l < L && x >= geo.lm ? l : -1;
+  if (t >= 0 && t < end && i >= 0 && i < geo.N && S.hoverRow >= 0) {
+    const tk = S.tokens[t];
+    tip.hidden = false; tip.textContent = `"${tokText(tk.label)}" · layer ${l} · activity ${(Math.min(1, tk.energy[l]) * 100).toFixed(0)}%`;
+    tip.style.left = Math.min(x + 12, W - tip.offsetWidth - 8) + 'px'; tip.style.top = Math.max(8, y - 34) + 'px';
+  } else tip.hidden = true;
+});
+cv.addEventListener('pointerleave', () => { S.hoverRow = -1; tip.hidden = true; });
+
+// hover on generated words replays that moment
+$('log').addEventListener('pointerover', (e) => {
+  const t = e.target.dataset && e.target.dataset.t;
+  if (t != null) { S.hoverTok = +t; showNeuronsFor(+t); }
+});
+$('log').addEventListener('pointerout', (e) => { if (e.target.dataset && e.target.dataset.t != null) { S.hoverTok = -1; drawNeurons(); } });
+
+// ---------- neuron strip ----------
+const nc = $('neur'), nx = nc.getContext('2d'), img = nx.createImageData(I, L);
+function paintActs(q, scale) {
+  const d = img.data;
+  for (let l = 0; l < L; l++) for (let i = 0; i < I; i++) {
+    const v = q[l * I + i] * scale, a = Math.tanh(Math.abs(v) / 1.2), o = ((L - 1 - l) * I + i) * 4;
+    if (v >= 0) { d[o] = 109 * a; d[o + 1] = 255 * a; d[o + 2] = 139 * a; } else { d[o] = 255 * a; d[o + 1] = 79 * a; d[o + 2] = 184 * a; }
+    d[o + 3] = 255;
+  }
+  nx.putImageData(img, 0, 0);
+  if (S.pinned) { const [l, i] = S.pinned; nx.fillStyle = '#ffffff'; nx.fillRect(i - 3, L - 1 - l, 2, 1); nx.fillRect(i + 2, L - 1 - l, 2, 1); }
+}
+function drawNeurons() { const t = S.tokens[S.tokens.length - 1]; if (t) paintActs(t.acts, t.ascale); }
+function showNeuronsFor(t) { const tk = S.tokens[t]; if (tk) paintActs(tk.acts, tk.ascale); }
+function neuronAt(e) { const b = nc.getBoundingClientRect(); return [L - 1 - Math.floor((e.clientY - b.top) / b.height * L), Math.floor((e.clientX - b.left) / b.width * I)]; }
+nc.addEventListener('pointermove', (e) => {
+  const [l, i] = neuronAt(e), tk = S.tokens[S.hoverTok >= 0 ? S.hoverTok : S.tokens.length - 1];
+  if (!tk || l < 0 || l >= L) return;
+  $('nread').textContent = `layer ${l} · neuron ${i} · ${(tk.acts[l * I + i] * tk.ascale).toFixed(2)}`;
+});
+nc.addEventListener('click', (e) => { const [l, i] = neuronAt(e); if (l >= 0 && l < L) { S.pinned = [l, i]; updatePin(); drawNeurons(); } });
+function updatePin() {
+  const box = $('pin'); if (!S.pinned) return;
+  const [l, i] = S.pinned, idx = l * I + i;
+  const ranked = S.tokens.map((t, k) => [k, t.acts[idx] * t.ascale]).filter(r => r[0] > 0).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  box.hidden = false;
+  box.innerHTML = `<span>Neuron ${l}·${i} fires hardest on</span>` + ranked.map(([k, v]) => `<span class="tk"></span>`).join('') + `<button class="chip" type="button" id="unpin">Unpin</button>`;
+  box.querySelectorAll('.tk').forEach((el, j) => { const [k, v] = ranked[j]; el.textContent = `${tokText(S.tokens[k].label)} ${v.toFixed(1)}`; });
+  $('unpin').onclick = () => { S.pinned = null; box.hidden = true; drawNeurons(); };
+}
+
+// ---------- controls ----------
+$('f').addEventListener('submit', (e) => { e.preventDefault(); if (S.busy) { S.stop = true; return; } const v = $('q').value; $('q').value = ''; ask(v); });
+$('send').addEventListener('click', (e) => { if (S.busy) { e.preventDefault(); S.stop = true; } });
+$('chips').addEventListener('click', (e) => { if (e.target.classList.contains('chip')) ask(e.target.textContent); });
+$('howBtn').onclick = () => $('how').showModal();
+$('cvBtn').onclick = () => $('cv').showModal();
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+
+// ---------- start ----------
+(async () => {
+  let gpu = false;
+  try { gpu = !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch (e) {}
+  const small = Math.min(screen.width, innerWidth) < 700;
+  if (location.search.includes('cpu')) boot('cpu');
+  else if (!gpu) {
+    $('dev').textContent = 'no WebGPU';
+    setWake('This browser has no WebGPU', 'The model can still run on your processor. It downloads 135 MB and writes a few words a second.', null,
+      [['Run on my processor', () => boot('cpu'), true], ['Plain résumé', () => $('cv').showModal()]]);
+  } else if (small) {
+    setWake('Wake the model?', 'It downloads 135 MB once, then runs on your phone\'s graphics chip. Best on Wi-Fi.', null,
+      [['Wake it', () => boot('gpu'), true], ['Plain résumé', () => $('cv').showModal()]]);
+  } else boot(location.search.includes('cpu') ? 'cpu' : 'gpu');
+})();
+}
+</script>
+</body>
+</html>
