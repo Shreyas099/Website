@@ -22,7 +22,7 @@ The contact form needs two secrets, `CONTACT_TO` and `TURNSTILE_SECRET`. They ar
 
 ## Change it
 
-`main` is the live version of the site. To undo a change, revert its commit.
+Every push to `main` goes live on shreyasr.dev through Cloudflare Workers Builds. To undo a change, revert its commit and push.
 
 Browsers keep `public/vendor/` and `public/lab/w/*.wasm` for 30 days. If one of those files changes, give it a new name and update the links to it.
 
